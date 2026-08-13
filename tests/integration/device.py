@@ -96,65 +96,65 @@ class NativeSim:
 
         if extra_variables is None:
             extra_variables = []
-        if compile:
-            variables = [
-                "-DCONFIG_COVERAGE=y",
-                "-DBUILD_INTEGRATION_TESTS=ON",
-                f'-DCONFIG_MENDER_SERVER_HOST="{self.server_host}"', extra_host_arg,
-            ] + extra_variables
-            if self.mac_address:
-                variables += [
-                    "-DCONFIG_ETH_NATIVE_TAP_RANDOM_MAC=n",
-                    f'-DCONFIG_ETH_NATIVE_TAP_MAC_ADDR="{self.mac_address}"',
-                ]
 
-            # Pass the tenant token through a Kconfig fragment file instead of on
-            # the command line. west/cmake echo the build command to stderr (and
-            # pytest prints it in tracebacks) on failure, so a token passed as a
-            # -D argument would leak into the logs despite stdout being silenced.
-            # Only the file path appears in any echoed command.
-            tenant_token_conf = tempfile.NamedTemporaryFile(
-                mode="w", suffix=".conf", delete=False
+        variables = [
+            "-DCONFIG_COVERAGE=y",
+            "-DBUILD_INTEGRATION_TESTS=ON",
+            f'-DCONFIG_MENDER_SERVER_HOST="{self.server_host}"', extra_host_arg,
+        ] + extra_variables
+        if self.mac_address:
+            variables += [
+                "-DCONFIG_ETH_NATIVE_TAP_RANDOM_MAC=n",
+                f'-DCONFIG_ETH_NATIVE_TAP_MAC_ADDR="{self.mac_address}"',
+            ]
+
+        # Pass the tenant token through a Kconfig fragment file instead of on
+        # the command line. west/cmake echo the build command to stderr (and
+        # pytest prints it in tracebacks) on failure, so a token passed as a
+        # -D argument would leak into the logs despite stdout being silenced.
+        # Only the file path appears in any echoed command.
+        tenant_token_conf = tempfile.NamedTemporaryFile(
+            mode="w", suffix=".conf", delete=False
+        )
+        try:
+            tenant_token_conf.write(
+                f'CONFIG_MENDER_SERVER_TENANT_TOKEN="{self.server_tenant}"\n'
             )
+            tenant_token_conf.close()
+
+            extra_conf_files = ";".join(
+                [
+                    os.path.join(THIS_DIR, "integration_tests.conf"),
+                    tenant_token_conf.name,
+                ]
+            )
+            command = (
+                [
+                    "west",
+                    "build",
+                    "--board",
+                    "native_sim",
+                    WORKSPACE_DIRECTORY,
+                    "--build-dir",
+                    f"{self.build_dir}",
+                ]
+                + (["--pristine"] if pristine else [])
+                + [
+                    "--",
+                    "-DEXTRA_CONF_FILE=" + extra_conf_files,
+                ]
+                + variables
+            )
+
             try:
-                tenant_token_conf.write(
-                    f'CONFIG_MENDER_SERVER_TENANT_TOKEN="{self.server_tenant}"\n'
-                )
-                tenant_token_conf.close()
-
-                extra_conf_files = ";".join(
-                    [
-                        os.path.join(THIS_DIR, "integration_tests.conf"),
-                        tenant_token_conf.name,
-                    ]
-                )
-                command = (
-                    [
-                        "west",
-                        "build",
-                        "--board",
-                        "native_sim",
-                        WORKSPACE_DIRECTORY,
-                        "--build-dir",
-                        f"{self.build_dir}",
-                    ]
-                    + (["--pristine"] if pristine else [])
-                    + [
-                        "--",
-                        "-DEXTRA_CONF_FILE=" + extra_conf_files,
-                    ]
-                    + variables
-                )
-
-                try:
-                    # Don't log stdout - as it may contain the tenant token
-                    subprocess.check_call(command, stdout=subprocess.DEVNULL)
-                except subprocess.CalledProcessError as result:
-                    logger.error(result.stderr)
-                    command_output = " ".join(command)
-                    pytest.fail(f"Failed to compile with command: {command_output}")
-            finally:
-                os.unlink(tenant_token_conf.name)
+                # Don't log stdout - as it may contain the tenant token
+                subprocess.check_call(command, stdout=subprocess.DEVNULL)
+            except subprocess.CalledProcessError as result:
+                logger.error(result.stderr)
+                command_output = " ".join(command)
+                pytest.fail(f"Failed to compile with command: {command_output}")
+        finally:
+            os.unlink(tenant_token_conf.name)
 
     def _log_stdout_lines(self):
         logger.info("Device stdout processing started")
