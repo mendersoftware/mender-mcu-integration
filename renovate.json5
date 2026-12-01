@@ -6,6 +6,7 @@
     ":rebaseStalePrs"
   ],
   "reviewers": ["team:client-dependabot-reviewers"],
+  "reviewersFromCodeOwners": false,
 
   "packageRules": [
     {
