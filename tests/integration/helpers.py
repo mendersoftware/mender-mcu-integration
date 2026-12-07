@@ -52,18 +52,23 @@ def set_define(define_name, definition):
         f.write(f"#define {define_name} {definition}\n")
 
 
-def stdout(device):
+def stdout(device, idle_timeout=1.0):
+    """Return the next line of device output, or "" if the device printed
+    nothing for idle_timeout seconds, so that callers get control back and
+    can check their own timeouts"""
     if device.output is None:
         raise ValueError("Device has no output")
 
+    deadline = time.time() + idle_timeout
     while True:
         line = device.output.readline()
         if line:
             return line
         if not device.is_running():
             return device.output.read()
-        else:
-            time.sleep(0.1)
+        if time.time() >= deadline:
+            return ""
+        time.sleep(0.1)
 
 
 def read_log(device, until, timeout=60):
