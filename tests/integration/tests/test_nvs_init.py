@@ -16,6 +16,7 @@ import os
 import struct
 import pytest
 import logging
+import subprocess
 
 logger = logging.getLogger(__name__)
 
@@ -203,6 +204,39 @@ def boot(device):
     """Boot the device until the client is initialized (NVS mounted and keys
     loaded or generated), stop it and return the log lines"""
     return helpers.boot(device, LOG_INIT_DONE)
+
+
+################
+# Feature check
+################
+
+# The init marker was added to mender-mcu in MEN-7530 and is not backported to
+# the maintenance branches, which also run this repository's tests
+NVS_STORAGE_SOURCE = "src/platform/storage/zephyr/nvs/storage.c"
+NVS_INIT_MARKER_DEFINE = "MENDER_STORAGE_NVS_INIT_MARKER"
+
+
+def mender_mcu_path():
+    """Path of the mender-mcu checkout the device is built from, resolved by
+    west the same way `west build` does in NativeSim.compile()"""
+    return subprocess.check_output(
+        ["west", "list", "--format", "{abspath}", "mender-mcu"],
+        cwd=helpers.THIS_DIR,
+        text=True,
+    ).strip()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def require_nvs_init_marker():
+    """Skip the module if mender-mcu has no NVS init marker. Module-scoped, so
+    it runs before the function-scoped fixtures compile the device."""
+    try:
+        with open(os.path.join(mender_mcu_path(), NVS_STORAGE_SOURCE)) as f:
+            supported = NVS_INIT_MARKER_DEFINE in f.read()
+    except (OSError, subprocess.CalledProcessError) as e:
+        pytest.fail(f"Unable to check the mender-mcu NVS implementation: {e}")
+    if not supported:
+        pytest.skip("mender-mcu revision without the NVS init marker (MEN-7530)")
 
 
 @pytest.fixture(scope="function")
