@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 import definitions
 
 from helpers import stdout
-from device import NativeSim
 
 
 class TestStateMachineTransitions:
@@ -327,11 +326,7 @@ class TestStateMachineTransitions:
     FAILED_DEPLOYMENT = "deployment_status_cb: failure"
     SUCCESSFUL_DEPLOYMENT = "deployment_status_cb: success"
 
-    def do_test(
-        self, server, get_build_dir, mac_address, test_state_set, state_set_key
-    ):
-        device = NativeSim(get_build_dir)
-
+    def do_test(self, server, device, mac_address, test_state_set, state_set_key):
         state_set = test_state_set[state_set_key]
         successful_test = False
         traversed_states = []
@@ -350,11 +345,6 @@ class TestStateMachineTransitions:
         is_noop = state_set_key == "noop_check_deployment"
 
         try:
-            # Set host and tenant in the device
-            device.set_host(f"https://{server.host}")
-            device.set_tenant(server.get_tenant_token())
-            device.set_mac(mac_address)
-
             # Start device
             extra_variables = [
                 "-DCONFIG_MENDER_HEAP_SIZE=12",
@@ -443,19 +433,18 @@ class TestStateMachineTransitions:
         finally:
             # abort to ensure deployment is over after test
             server.abort_deployment()
-            device.stop()
 
     @pytest.mark.parametrize("state_set", STATE_MACHINE_TEST_SET.keys())
-    def test_state_machine(self, server, get_build_dir, mac_address, state_set):
+    def test_state_machine(self, server, device, mac_address, state_set):
         self.do_test(
-            server, get_build_dir, mac_address, self.STATE_MACHINE_TEST_SET, state_set
+            server, device, mac_address, self.STATE_MACHINE_TEST_SET, state_set
         )
 
     @pytest.mark.parametrize("state_set", SPONTANEOUS_REBOOT_TEST_SET.keys())
-    def test_spontaneous_reboot(self, server, get_build_dir, mac_address, state_set):
+    def test_spontaneous_reboot(self, server, device, mac_address, state_set):
         self.do_test(
             server,
-            get_build_dir,
+            device,
             mac_address,
             self.SPONTANEOUS_REBOOT_TEST_SET,
             state_set,
