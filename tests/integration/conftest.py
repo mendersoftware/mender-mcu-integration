@@ -47,9 +47,12 @@ logger = logging.getLogger(__name__)
 
 
 @pytest.fixture(scope="session", autouse=True)
-def check_variables():
-    if "TEST_AUTH_TOKEN" not in os.environ:
-        pytest.fail(f"Failed to set TEST_AUTH_TOKEN")
+def check_variables(request):
+    token = request.config.getoption("--token")
+    user = request.config.getoption("--user")
+    password = request.config.getoption("--password")
+    if token is None and (user is None or password is None):
+        pytest.fail("Set --token (or TEST_AUTH_TOKEN), or both --user and --password")
 
 
 @pytest.fixture(scope="function", autouse=True)
@@ -60,23 +63,55 @@ def testlogger(request):
 def pytest_addoption(parser):
     parser.addoption(
         "--host",
-        action="store",
         default="docker.mender.io",
         help="Server URL for tests",
+    )
+    parser.addoption(
+        "--token",
+        default=os.getenv("TEST_AUTH_TOKEN"),
+        help="Management API auth token (JWT or PAT). Defaults to $TEST_AUTH_TOKEN",
+    )
+    parser.addoption(
+        "--user",
+        default=None,
+        help="Username to log in with, if no token is given",
+    )
+    parser.addoption(
+        "--password",
+        default=None,
+        help="Password to log in with, if no token is given",
+    )
+    parser.addoption(
+        "--no-tenants",
+        action="store_true",
+        help="Server has no tenants (open source Mender)",
+    )
+    parser.addoption(
+        "--ca-cert",
+        default=None,
+        help="DER certificate of an on-prem server, for the device to trust",
+    )
+    parser.addoption(
+        "--dns-server",
+        default=None,
+        help='DNS server for the device as "ip:port", e.g. 192.0.2.2:15353',
     )
 
 
 @pytest.fixture(scope="session", autouse=True)
-def setup_user():
-    # for now this just returns auth token from env
-    # but for demo server, it should create a user aswell
-    return os.getenv("TEST_AUTH_TOKEN")
-
-
-@pytest.fixture(scope="session", autouse=True)
-def server(setup_user, request):
-    host_url = request.config.getoption("--host")
-    return Server(auth_token=setup_user, host=host_url)
+def server(request):
+    token = request.config.getoption("--token")
+    server = Server(
+        auth_token=token,
+        host=request.config.getoption("--host"),
+        has_tenants=not request.config.getoption("--no-tenants"),
+    )
+    if token is None:
+        server.login(
+            request.config.getoption("--user"),
+            request.config.getoption("--password"),
+        )
+    return server
 
 
 @pytest.fixture(scope="function", autouse=True)
@@ -90,12 +125,20 @@ def mac_address():
 
 
 @pytest.fixture(scope="function")
-def device(server, get_build_dir, mac_address):
+def device(server, get_build_dir, mac_address, request):
     """A native_sim device connected to the test server, stopped after the test.
     It is not compiled yet, so that callbacks and defines can still be set."""
     device = NativeSim(get_build_dir)
     device.set_host(f"https://{server.host}")
-    device.set_tenant(server.get_tenant_token())
+    tenant_token = server.get_tenant_token()
+    if tenant_token:
+        device.set_tenant(tenant_token)
+    ca_cert = request.config.getoption("--ca-cert")
+    if ca_cert:
+        device.set_ca_cert(ca_cert)
+    dns_server = request.config.getoption("--dns-server")
+    if dns_server:
+        device.set_dns_server(dns_server)
     device.set_mac(mac_address)
     yield device
     device.stop()

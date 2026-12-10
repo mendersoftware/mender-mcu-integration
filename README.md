@@ -90,6 +90,8 @@ To run the Native Simulator with on-premise Mender Server:
     port=15353
     bind-interfaces
     no-resolv
+    # Ignore /etc/hosts, which may point docker.mender.io to 127.0.0.1
+    no-hosts
 
     address=/docker.mender.io/192.0.2.2
     dhcp-range=192.0.2.16,192.0.2.32,1h
