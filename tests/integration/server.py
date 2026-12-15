@@ -23,15 +23,13 @@ import logging
 logger = logging.getLogger(__name__)
 
 URL_DEPLOYMENTS_STATUS = "/deployments/{id}/status"
-from mender_server.backend.tests.testutils.api.client import ApiClient
-from mender_server.backend.tests.testutils.api import deployments
-
-from mender_server.backend.tests.testutils.api import (
-    tenantadm,
+from mender_testkit.testutils.api.client import ApiClient
+from mender_testkit.testutils.api import (
+    deployments,
     deviceauth,
+    tenantadm,
     useradm,
 )
-
 
 class Server:
     def __init__(self, auth_token, host="docker.mender.io", has_tenants=True):
@@ -42,10 +40,13 @@ class Server:
         self.device_id = ""
         self.auth_set_id = ""
 
-        self.api_dev_deploy = ApiClient(deployments.URL_MGMT, self.host)
-        self.devauthm = ApiClient(deviceauth.URL_MGMT, host=self.host)
-        self.tenantadm = ApiClient(tenantadm.URL_MGMT, host=self.host)
-        self.useradm = ApiClient(useradm.URL_MGMT, host=self.host)
+        self.api_dev_deploy = self._client(deployments.URL_MGMT)
+        self.devauthm = self._client(deviceauth.URL_MGMT)
+        self.tenantadm = self._client(tenantadm.URL_MGMT)
+        self.useradm = self._client(useradm.URL_MGMT)
+
+    def _client(self, base_url):
+        return ApiClient(base_url, host=self.host, host_header=self.host)
 
     def get_pending_devices(self):
         # Get pending devices
@@ -153,7 +154,6 @@ class Server:
         self.auth_token = r.text
 
 def upload_image(filename, auth_token, api_client):
-    api_client.headers = {}
     r = api_client.with_auth(auth_token).call(
         "POST",
         deployments.URL_DEPLOYMENTS_ARTIFACTS,

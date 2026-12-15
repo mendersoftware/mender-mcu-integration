@@ -11,12 +11,10 @@ The tests can run against either hosted Mender (`hosted.mender.io`,
 The two following commands assumes you're in `tests/integration`:
 
 Python requirements from mender-server
-- `pip install -r mender_server/backend/tests/requirements-integration.txt`
+- `pip install -r requirements.txt`
 
 Requirements from zephyr
 - `pip install -r ../../../zephyr/scripts/requirements-base.txt`
-
-Run `git submodule update --init --recursive`.
 
 ### Running tests against hosted Mender
 
@@ -29,8 +27,8 @@ pytest -s --host hosted.mender.io
 
 ### Running tests against a local Mender Server
 
-`run.sh` starts a Mender Server with docker compose from the `mender_server`
-submodule, creates a user, and runs the tests against `https://docker.mender.io`.
+`run.sh` starts a Mender Server with the docker compose files from `mender-testkit`
+, creates a user, and runs the tests against `https://docker.mender.io`.
 To use another [mender-server](https://github.com/mendersoftware/mender-server)
 checkout instead, pass `--server-dir /path/to/mender-server`.
 

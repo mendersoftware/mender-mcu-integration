@@ -14,7 +14,6 @@
 
 import os
 import re
-import sys
 import random
 import shutil
 import logging
@@ -28,11 +27,6 @@ from helpers import THIS_DIR
 from os import path
 from pathlib import Path
 
-sys.path += [path.join(path.dirname(__file__), "mender_server/")]
-sys.path += [
-    path.join(path.dirname(__file__), "mender_server/backend/tests/integration/")
-]
-
 from server import Server
 from device import NativeSim
 
@@ -40,8 +34,6 @@ logging.getLogger("requests").setLevel(logging.CRITICAL)
 
 logging.basicConfig()
 logging.getLogger().setLevel(logging.DEBUG)
-
-collect_ignore = ["mender_server"]
 
 logger = logging.getLogger(__name__)
 

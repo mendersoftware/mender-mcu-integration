@@ -161,8 +161,6 @@ test:integration:
   tags:
     - zephyr-hetzner
   variables:
-    GIT_SUBMODULE_STRATEGY: recursive
-    GIT_SUBMODULE_DEPTH: 1
     TEST_AUTH_TOKEN: $HOSTED_MENDER_TEST_ACCESS_TOKEN
     ZEPHYR_BASE: "/zephyr-workspace-cache/zephyr"
   needs:
@@ -174,7 +172,7 @@ test:integration:
     - cd modules/mender-mcu && git fetch mender ${MENDER_MCU_REVISION}
     - git checkout FETCH_HEAD && cd -
     - cd ${CI_PROJECT_DIR}/tests/integration
-    - pip install --ignore-installed --break-system-packages -r mender_server/backend/tests/requirements-integration.txt
+    - pip install --ignore-installed --break-system-packages -r requirements.txt
     - pytest --verbose --junitxml=results.xml --host hosted.mender.io
   after_script:
     - export MANTRA_PROJECT_NAME="client_general"
@@ -195,7 +193,7 @@ test:smoke:eu-hosted:
     - cd modules/mender-mcu && git fetch mender ${MENDER_MCU_REVISION}
     - git checkout FETCH_HEAD && cd -
     - cd ${CI_PROJECT_DIR}/tests/integration
-    - pip install --ignore-installed --break-system-packages -r mender_server/backend/tests/requirements-integration.txt
+    - pip install --ignore-installed --break-system-packages -r requirements.txt
     - pytest --verbose --junitxml=results.xml --host eu.hosted.mender.io -m smoke
 
 publish:tests:
