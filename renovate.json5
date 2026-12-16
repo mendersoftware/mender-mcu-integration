@@ -14,11 +14,6 @@
       "matchCategories": ["python", "docker", "ci"],
       "enabled": false
     },
-    {
-      // TODO: remove  when we ditch dependabot
-      "matchManagers": ["git-submodules"],
-      "enabled": false
-    },
   ],
 
   "customManagers": [

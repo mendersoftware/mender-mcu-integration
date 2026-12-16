@@ -21,12 +21,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 from helpers import stdout
-from device import NativeSim
 
 import definitions
 
 
-def test_deployment_abort(server, get_build_dir, mac_address):
+def test_deployment_abort(server, device, mac_address):
 
     artifact_name = server.upload_artifact(
         "test-artifact", device_types=("test-device",)
@@ -42,53 +41,34 @@ def test_deployment_abort(server, get_build_dir, mac_address):
     """
     helpers.set_callback(definitions.UM_DOWNLOAD_CALLBACK, download_body)
 
-    device = NativeSim(get_build_dir)
-    # Set host and tenant in the device
-    device.set_host(f"https://{server.host}")
+    # Start device
+    device.start(pristine=True)
+    server.accept_device(mac_address)
+    device.status.is_authenticated(timeout=60)
 
-    # Temporary workaround for the PoC
-    device.set_tenant(server.get_tenant_token())
-    device.set_mac(mac_address)
+    artifact_name = server.upload_artifact(
+        "test-artifact", device_types=("test-device",)
+    )
+    # Create deployment
+    server.create_deployment(artifact_name, server.device_id, True)
 
-    try:
-        # Start device
-        device.start(pristine=True)
-        server.accept_device(mac_address)
-        device.status.is_authenticated(timeout=60)
+    # Wait for download callback to sleep so we can abort
+    timeout = 60
+    start_time = time.time()
+    while time.time() - start_time < timeout:
+        line = stdout(device)
+        if "Sleeping in download\n" in line:
+            server.abort_deployment()
+            break
 
-        artifact_name = server.upload_artifact(
-            "test-artifact", device_types=("test-device",)
-        )
-        # Create deployment
-        server.create_deployment(artifact_name, server.device_id, True)
+    if not device.status.is_aborted(timeout=60):
+        pytest.fail("Deployment did not abort")
 
-        # Wait for download callback to sleep so we can abort
-        timeout = 60
-        start_time = time.time()
-        while time.time() - start_time < timeout:
-            line = stdout(device)
-            if "Sleeping in download\n" in line:
-                server.abort_deployment()
-                break
-
-        if not device.status.is_aborted(timeout=60):
-            pytest.fail("Deployment did not abort")
-
-        logger.info("Deployment aborted")
-    finally:
-        device.stop()
+    logger.info("Deployment aborted")
 
 
 @pytest.mark.smoke
-def test_authenticate(server, get_build_dir, mac_address):
-    device = NativeSim(get_build_dir)
-    # Set host and tenant in the device
-    device.set_host(f"https://{server.host}")
-
-    # Temporary workaround for the PoC
-    device.set_tenant(server.get_tenant_token())
-    device.set_mac(mac_address)
-
+def test_authenticate(server, device, mac_address):
     try:
         # Start device
         device.start(pristine=True)
@@ -99,5 +79,3 @@ def test_authenticate(server, get_build_dir, mac_address):
         logger.debug("=== Device logs follow ===")
         print(device.get_output())
         logger.debug("=== end of device logs ===")
-    finally:
-        device.stop()

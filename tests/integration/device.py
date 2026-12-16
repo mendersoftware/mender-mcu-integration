@@ -67,6 +67,8 @@ class NativeSim:
         self.server_host = ""
         self.server_tenant = ""
         self.mac_address = ""
+        self.ca_cert = None
+        self.dns_server = None
 
         self.status = DeviceStatus(self)
 
@@ -86,6 +88,15 @@ class NativeSim:
     def set_mac(self, mac_address):
         self.mac_address = mac_address
 
+    def set_ca_cert(self, path):
+        """DER certificate of an on-prem server for the device to trust."""
+        self.ca_cert = path
+
+    def set_dns_server(self, address):
+        """DNS server for the device, as "ip:port". Needed to resolve an
+        on-prem server such as docker.mender.io."""
+        self.dns_server = address
+
     def compile(self, pristine=False, extra_variables=None):
         if self.server_host == "https://hosted.mender.io":
             extra_host_arg = "-DCONFIG_MENDER_SERVER_HOST_US=y"
@@ -102,6 +113,19 @@ class NativeSim:
             "-DBUILD_INTEGRATION_TESTS=ON",
             f'-DCONFIG_MENDER_SERVER_HOST="{self.server_host}"', extra_host_arg,
         ] + extra_variables
+        if self.ca_cert:
+            # The app's CMakeLists.txt expects a path relative to mender-mcu-integration
+            cert_path = os.path.relpath(
+                os.path.abspath(self.ca_cert), WORKSPACE_DIRECTORY
+            )
+            variables.append(
+                f'-DCONFIG_MENDER_APP_SERVER_HOST_ON_PREM_CERT="{cert_path}"'
+            )
+        if self.dns_server:
+            variables += [
+                "-DCONFIG_DNS_SERVER_IP_ADDRESSES=y",
+                f'-DCONFIG_DNS_SERVER1="{self.dns_server}"',
+            ]
         if self.mac_address:
             variables += [
                 "-DCONFIG_ETH_NATIVE_TAP_RANDOM_MAC=n",

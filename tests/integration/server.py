@@ -23,38 +23,44 @@ import logging
 logger = logging.getLogger(__name__)
 
 URL_DEPLOYMENTS_STATUS = "/deployments/{id}/status"
-from mender_server.backend.tests.testutils.api.client import ApiClient
-from mender_server.backend.tests.testutils.api import deployments
-
-from mender_server.backend.tests.testutils.api import (
-    tenantadm,
+from mender_testkit.testutils.api.client import ApiClient
+from mender_testkit.testutils.api import (
+    deployments,
     deviceauth,
+    tenantadm,
+    useradm,
 )
 
-
 class Server:
-    def __init__(self, auth_token, host="docker.mender.io"):
+    def __init__(self, auth_token, host="docker.mender.io", has_tenants=True):
         self.auth_token = auth_token
         self.host = host
+        self.has_tenants =  has_tenants
         self.deployment_id = ""
         self.device_id = ""
         self.auth_set_id = ""
 
-        self.api_dev_deploy = ApiClient(deployments.URL_MGMT, self.host)
-        self.devauthm = ApiClient(deviceauth.URL_MGMT, host=self.host)
-        self.tenantadm = ApiClient(tenantadm.URL_MGMT, host=self.host)
+        self.api_dev_deploy = self._client(deployments.URL_MGMT)
+        self.devauthm = self._client(deviceauth.URL_MGMT)
+        self.tenantadm = self._client(tenantadm.URL_MGMT)
+        self.useradm = self._client(useradm.URL_MGMT)
+
+    def _client(self, base_url):
+        return ApiClient(base_url, host=self.host, host_header=self.host)
 
     def get_pending_devices(self):
         # Get pending devices
         qs_params = {"page": 1, "per_page": 64, "status": "pending"}
-        r = self.devauthm.with_auth(os.getenv("TEST_AUTH_TOKEN")).call(
+        r = self.devauthm.with_auth(self.auth_token).call(
             "GET", deviceauth.URL_MGMT_DEVICES, qs_params=qs_params
         )
         assert r.status_code == 200
         return r.json()
 
     def get_tenant_token(self):
-        r = self.tenantadm.with_auth(os.getenv("TEST_AUTH_TOKEN")).call(
+        if not self.has_tenants:
+            return None
+        r = self.tenantadm.with_auth(self.auth_token).call(
             "GET", tenantadm.URL_MGMT_THIS_TENANT
         )
         assert r.status_code == 200
@@ -79,7 +85,7 @@ class Server:
         self.set_auth_set_status("rejected")
 
     def set_auth_set_status(self, status):
-        r = self.devauthm.with_auth(os.getenv("TEST_AUTH_TOKEN")).call(
+        r = self.devauthm.with_auth(self.auth_token).call(
             "PUT",
             deviceauth.URL_AUTHSET_STATUS,
             deviceauth.req_status(status),
@@ -90,7 +96,7 @@ class Server:
     def decommission_device(self):
         if not self.device_id:
             return
-        r = self.devauthm.with_auth(os.getenv("TEST_AUTH_TOKEN")).call(
+        r = self.devauthm.with_auth(self.auth_token).call(
             "DELETE",
             deviceauth.URL_DEVICE,
             path_params={"id": self.device_id},
@@ -142,9 +148,12 @@ class Server:
             )
         return name
 
+    def login(self, username, password):
+        r = self.useradm.call("POST", useradm.URL_LOGIN, auth=(username, password))
+        assert r.status_code == 200, f"{r.text} {r.status_code}"
+        self.auth_token = r.text
 
 def upload_image(filename, auth_token, api_client):
-    api_client.headers = {}
     r = api_client.with_auth(auth_token).call(
         "POST",
         deployments.URL_DEPLOYMENTS_ARTIFACTS,
