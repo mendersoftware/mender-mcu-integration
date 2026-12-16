@@ -22,7 +22,9 @@ set -euo pipefail
 IFACE="zeth"
 HOST_IP="192.0.2.2"
 SUBNET="192.0.2.0/24"
-DHCP_RANGE="192.0.2.16,192.0.2.32,1h"
+# Every test uses a new random MAC, so each takes a new address. Keep the range
+# large and the lease short, or a full run uses them all up.
+DHCP_RANGE="192.0.2.16,192.0.2.250,10m"
 DNS_PORT=15353
 MENDER_HOST="docker.mender.io"
 

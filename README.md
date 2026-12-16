@@ -94,7 +94,7 @@ To run the Native Simulator with on-premise Mender Server:
     no-hosts
 
     address=/docker.mender.io/192.0.2.2
-    dhcp-range=192.0.2.16,192.0.2.32,1h
+    dhcp-range=192.0.2.16,192.0.2.250,10m
     EOF
     sudo dnsmasq -C dnsmasq.conf -d
     ```

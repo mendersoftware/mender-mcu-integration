@@ -359,6 +359,12 @@ class TestStateMachineTransitions:
                 "test-mender-mcu-state-machine", device_types=("test-device",)
             )
 
+            if not is_noop:
+                # Let the ongoing check finish before creating the deployment.
+                # Otherwise it may pick the deployment up, and its first states
+                # were logged before authentication, so we would miss them.
+                helpers.read_log(device, "No deployment available")
+
             active_deployment = False
             state_machine_done = False
             had_spontaneous_reboot = False
