@@ -187,13 +187,9 @@ class NativeSim:
         logger.info("Started device")
 
     def is_running(self):
-        if not self.proc:
-            return False
-        try:
-            os.kill(self.proc.pid, 0)
-            return True
-        except:
-            return False
+        # poll() reaps the process once it exits; os.kill(pid, 0) keeps
+        # succeeding on the unreaped zombie
+        return self.proc is not None and self.proc.poll() is None
 
     def stop(self, stop_after=0):
         if self.proc is None:
