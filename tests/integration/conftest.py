@@ -36,6 +36,8 @@ sys.path += [
 from server import Server
 from device import NativeSim
 
+pytest_plugins = ["hang_report"]
+
 logging.getLogger("requests").setLevel(logging.CRITICAL)
 
 logging.basicConfig()
