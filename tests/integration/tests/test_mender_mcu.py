@@ -99,5 +99,6 @@ def test_authenticate(server, get_build_dir, mac_address):
         logger.debug("=== Device logs follow ===")
         print(device.get_output())
         logger.debug("=== end of device logs ===")
+        raise
     finally:
         device.stop()
