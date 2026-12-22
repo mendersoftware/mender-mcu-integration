@@ -28,7 +28,11 @@ RUN apt-get update && apt install -y --no-install-recommends \
   libmagic1 \
   pkg-config \
   libusb-1.0-0-dev \
-  jq
+  jq \
+  iproute2 \
+  iptables \
+  dnsmasq-base \
+  procps
 
 ARG ZEPHYR_SDK_VERSION=1.0.1
 
