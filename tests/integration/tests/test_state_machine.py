@@ -126,6 +126,24 @@ class TestStateMachineTransitions:
                 "MENDER_CLIENT_STATE_OPERATIONAL",
             ],
         },
+        "fail_commit_no_reboot": {
+            "Timeout": 120,
+            "FailureInStates": ["MENDER_UPDATE_STATE_COMMIT"],
+            "RequiresReboot": False,
+            "SupportsRollback": True,
+            "ExpectedSuccess": False,
+            "ExpectedStateFlow": [
+                "MENDER_CLIENT_STATE_OPERATIONAL",
+                "MENDER_UPDATE_STATE_DOWNLOAD",
+                "MENDER_UPDATE_STATE_INSTALL",
+                "MENDER_UPDATE_STATE_COMMIT",
+                "MENDER_UPDATE_STATE_ROLLBACK",
+                "MENDER_UPDATE_STATE_FAILURE",
+                "MENDER_UPDATE_STATE_CLEANUP",
+                "MENDER_UPDATE_STATE_END",
+                "MENDER_CLIENT_STATE_OPERATIONAL",
+            ],
+        },
         "fail_commit_no_rollback": {
             "Timeout": 120,
             "FailureInStates": ["MENDER_UPDATE_STATE_COMMIT"],
@@ -312,7 +330,7 @@ class TestStateMachineTransitions:
     def do_test(
         self, server, get_build_dir, mac_address, test_state_set, state_set_key
     ):
-        device = NativeSim(get_build_dir, stdout=True)
+        device = NativeSim(get_build_dir)
 
         state_set = test_state_set[state_set_key]
         successful_test = False
